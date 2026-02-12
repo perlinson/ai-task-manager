@@ -1,0 +1,33 @@
+{
+  "name": "ai-task-manager",
+  "version": "1.0.0",
+  "description": "AI Agent 任务管理系统 - 帮助AI Agent管理复杂任务、跟踪进度、协调多任务",
+  "main": "src/TaskManager.js",
+  "scripts": {
+    "start": "npx serve .",
+    "dev": "npx http-server -p 3000",
+    "build": "echo 'No build step required for pure JS project'",
+    "test": "echo 'No tests specified'"
+  },
+  "keywords": [
+    "ai",
+    "agent",
+    "task-management",
+    "kanban",
+    "productivity",
+    "typescript"
+  ],
+  "author": "AI Agent Explorer",
+  "license": "MIT",
+  "homepage": "https://github.com/perlinson/ai-task-manager",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/perlinson/ai-task-manager"
+  },
+  "bugs": {
+    "url": "https://github.com/perlinson/ai-task-manager/issues"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

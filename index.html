@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 AI Agent 任务管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-primary: #6366f1;
+            --accent-secondary: #8b5cf6;
+            --success: #22c55e;
+            --warning: #eab308;
+            --danger: #ef4444;
+            --border: #475569;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Task Board Styles */
+        .task-board {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        .board-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .board-title h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .task-count {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .board-stats {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .stat {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .stat.pending { background: rgba(234, 179, 8, 0.2); color: var(--warning); }
+        .stat.progress { background: rgba(99, 102, 241, 0.2); color: var(--accent-primary); }
+        .stat.blocked { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .stat.completed { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .stat.overdue { background: rgba(239, 68, 68, 0.2); color: var(--danger); animation: pulse 2s infinite; }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .board-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+            color: #000;
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .board-filters {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .search-box input {
+            width: 300px;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 0.875rem;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+        
+        .filter-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .filter-group select {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            cursor: pointer;
+        }
+        
+        .board-columns {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem 1.5rem;
+            overflow-x: auto;
+            flex: 1;
+            min-height: 0;
+        }
+        
+        .board-column {
+            min-width: 280px;
+            max-width: 280px;
+            background: var(--bg-secondary);
+            border-radius: 0.75rem;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .column-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .column-header h3 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        
+        .column-count {
+            background: var(--bg-tertiary);
+            padding: 0.125rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        .column-content {
+            flex: 1;
+            padding: 0.75rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .empty-column {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        
+        .task-card {
+            background: var(--bg-tertiary);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid var(--accent-primary);
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .task-priority {
+            font-size: 0.75rem;
+        }
+        
+        .task-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            line-height: 1.4;
+        }
+        
+        .task-desc {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .task-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tag {
+            padding: 0.125rem 0.375rem;
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent-primary);
+            border-radius: 0.25rem;
+            font-size: 0.625rem;
+        }
+        
+        .task-checklist {
+            margin-bottom: 0.5rem;
+        }
+        
+        .checklist-progress {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .progress-bar {
+            flex: 1;
+            height: 4px;
+            background: var(--bg-primary);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--success));
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+        
+        .checklist-progress span {
+            font-size: 0.625rem;
+            color: var(--text-secondary);
+        }
+        
+        .task-footer {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-size: 0.625rem;
+            color: var(--text-secondary);
+        }
+        
+        .task-due {
+            color: var(--text-secondary);
+        }
+        
+        .task-due.overdue {
+            color: var(--danger);
+        }
+        
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+        
+        .modal-large {
+            max-width: 700px;
+        }
+        
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+        
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .modal-header h3 {
+            font-size: 1.125rem;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.25rem;
+            cursor: pointer;
+            padding: 0.25rem;
+        }
+        
+        .close-btn:hover {
+            color: var(--text-primary);
+        }
+        
+        .modal form,
+        .task-detail {
+            padding: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 0.875rem;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        
+        .form-actions,
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+        
+        /* Task Detail Styles */
+        .detail-section {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .priority-badge,
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .priority-badge.low { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .priority-badge.medium { background: rgba(234, 179, 8, 0.2); color: var(--warning); }
+        .priority-badge.high { background: rgba(249, 115, 22, 0.2); color: #f97316; }
+        
+        .status-badge.pending { background: var(--bg-tertiary); }
+        .status-badge.in_progress { background: rgba(99, 102, 241, 0.2); color: var(--accent-primary); }
+        .status-badge.completed { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .status-badge.blocked { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        
+        .detail-description {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+        
+        .checklist {
+            margin-bottom: 1rem;
+        }
+        
+        .checklist h4 {
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .checklist-item:hover {
+            background: var(--bg-tertiary);
+        }
+        
+        .checklist-item.completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        
+        .checklist-item input[type="checkbox"] {
+            width: 1rem;
+            height: 1rem;
+            accent-color: var(--success);
+        }
+        
+        .detail-deps {
+            margin-bottom: 1rem;
+        }
+        
+        .detail-deps h4 {
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .dep-task {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            background: var(--bg-tertiary);
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            margin: 0.25rem;
+        }
+        
+        .detail-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .board-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .board-filters {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .search-box input {
+                width: 100%;
+            }
+            
+            .filter-group {
+                flex-wrap: wrap;
+            }
+            
+            .board-columns {
+                padding: 1rem;
+            }
+            
+            .board-column {
+                min-width: 260px;
+            }
+        }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+        
+        /* Quick Actions Panel */
+        .quick-actions {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            z-index: 100;
+        }
+        
+        .quick-action-btn {
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            font-size: 1.25rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+        
+        .quick-action-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        /* Stats Dashboard */
+        .stats-dashboard {
+            background: var(--bg-secondary);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+        
+        .stat-card {
+            background: var(--bg-tertiary);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
+        }
+        
+        .stat-card .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+        
+        .stat-card .label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+    <div id="task-board"></div>
+    
+    <div class="quick-actions">
+        <button class="quick-action-btn" onclick="taskBoard.showCreateModal()" title="新建任务">➕</button>
+        <button class="quick-action-btn" onclick="taskBoard.exportBoard()" title="导出数据">💾</button>
+        <button class="quick-action-btn" onclick="loadDemoData()" title="加载示例">📋</button>
+    </div>
+
+    <script src="src/TaskManager.js"></script>
+    <script src="src/TaskBoard.js"></script>
+    <script>
+        // 初始化
+        const taskManager = TaskManager.getInstance();
+        taskManager.load();
+        
+        const taskBoard = new TaskBoard('task-board', taskManager);
+        
+        // 加载示例数据
+        function loadDemoData() {
+            // 清空现有数据
+            taskManager.clear();
+            
+            // 创建示例任务
+            const tasks = [
+                {
+                    title: '🚀 开发用户认证系统',
+                    description: '实现JWT登录、注册、找回密码等功能',
+                    priority: 4,
+                    tags: ['后端', '安全', '核心功能'],
+                    checklists: [
+                        { text: '设计数据库表结构', completed: true },
+                        { text: '实现注册接口', completed: true },
+                        { text: '实现登录接口', completed: true },
+                        { text: '实现JWT Token验证', completed: false },
+                        { text: '编写单元测试', completed: false }
+                    ]
+                },
+                {
+                    title: '🎨 设计UI组件库',
+                    description: '创建统一的Vue组件库，包含按钮、表单、弹窗等',
+                    priority: 3,
+                    tags: ['前端', 'UI', '组件库'],
+                    checklists: [
+                        { text: '按钮组件', completed: true },
+                        { text: '表单组件', completed: true },
+                        { text: '弹窗组件', completed: false },
+                        { text: '文档编写', completed: false }
+                    ]
+                },
+                {
+                    title: '📊 集成数据分析面板',
+                    description: '添加用户行为分析和数据可视化功能',
+                    priority: 2,
+                    tags: ['数据分析', '可视化'],
+                    checklists: [
+                        { text: '选择图表库', completed: false },
+                        { text: '设计数据模型', completed: false },
+                        { text: '实现图表展示', completed: false }
+                    ]
+                },
+                {
+                    title: '🔧 优化数据库查询性能',
+                    description: '分析慢查询，添加索引，优化SQL语句',
+                    priority: 3,
+                    tags: ['后端', '性能优化'],
+                    dependencies: []
+                },
+                {
+                    title: '📝 编写技术文档',
+                    description: '完善API文档和开发者指南',
+                    priority: 1,
+                    tags: ['文档'],
+                    dependencies: []
+                },
+                {
+                    title: '🧪 编写集成测试',
+                    description: '覆盖核心业务流程的端到端测试',
+                    priority: 2,
+                    tags: ['测试'],
+                    dependencies: ['task_xxx1'] // 模拟阻塞
+                }
+            ];
+            
+            // 创建任务并启动前两个
+            const createdTasks = tasks.map(t => taskManager.createTask(t));
+            
+            // 启动前两个任务
+            taskManager.startTask(createdTasks[0].id);
+            taskManager.startTask(createdTasks[1].id);
+            
+            // 完成一些检查项
+            const task0 = taskManager.getTask(createdTasks[0].id);
+            if (task0) {
+                task0.checklists.forEach((item, idx) => {
+                    if (idx < 3) task0.toggleChecklistItem(item.id);
+                });
+            }
+            
+            alert('✅ 示例数据已加载！创建了6个示例任务。');
+            taskBoard.render();
+        }
+        
+        // 自动保存恢复
+        setInterval(() => {
+            taskManager.save();
+        }, 30000); // 每30秒自动保存
+        
+        // 页面加载时恢复数据
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🎯 AI Agent Task Manager 已启动');
+            console.log('📋 快捷键: Ctrl+N 新建任务, ESC 关闭弹窗');
+        });
+    </script>
+</body>
+</html>
